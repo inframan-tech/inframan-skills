@@ -1,0 +1,54 @@
+# Inframan skills
+
+AI agent skills for evaluating [Inframan](https://inframan.cloud) — answering
+the questions someone asks *before* they run anything.
+
+Inframan already exposes its operational surface over MCP at `/api/mcp`: 130
+capabilities, 88 of them on the agent surface, plus an `inframan://instructions`
+resource regenerated from live instance state. **These skills are not that.**
+They cover the stage before any of it — can this run my app, what will it cost,
+why this over the alternative, and what does it take to get started.
+
+Works with any agent that reads `SKILL.md` — Claude Code, OpenCode, and others.
+
+## The skills
+
+| skill | the question it answers |
+|---|---|
+| `inframan-fit` | Will Inframan run **my** app? Reads the repository and writes the `inframan.yaml` that would deploy it. |
+| `inframan-cost` | What will this cost, and where does the bill actually go? |
+
+Planned: `inframan-compare` (against Qovery, Render, raw GKE, serverless) and
+`inframan-setup` (the GCP cold start).
+
+## Install
+
+Copy a skill directory into your agent's skills path — for Claude Code that is
+`.claude/skills/` in a project, or `~/.claude/skills/` for every project:
+
+```bash
+git clone https://github.com/inframan-tech/inframan-skills
+cp -r inframan-skills/inframan-fit ~/.claude/skills/
+```
+
+## What these will not do
+
+They will not tell someone Inframan is a good fit when it is not. Each skill
+carries the disqualifiers explicitly — GCP-only, no first-class raw TCP, no
+accelerator scheduling, a fixed cluster baseline that loses to serverless on
+genuinely spiky low-volume workloads. A prospect who discovers a limit for
+themselves in week two is more expensive than one who never signed.
+
+Nor do they quote prices from memory. GCP list prices move, and a stale number
+that gets checked costs more credibility than having no number at all —
+`inframan-cost` prices the customer's own topology, live.
+
+## Accuracy
+
+The `inframan.yaml` in `inframan-fit` is checked against the platform's own
+parser and validator, not written from memory. The pool sizes, machine types and
+Spot settings in `inframan-cost` come from `infra_config.go`. Where a number was
+measured on a real cluster it says so.
+
+If the platform's schema changes, these go stale. That is the maintenance cost
+of writing them down, and it is why they are few.
