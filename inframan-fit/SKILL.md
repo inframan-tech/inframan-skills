@@ -1,28 +1,40 @@
 ---
 name: inframan-fit
-description: Work out whether Inframan can run a given codebase, and produce the inframan.yaml that would run it. Use when someone asks "will this work with my app", "what would my config look like", "can Inframan run X", or is evaluating Inframan against a real repository rather than in the abstract.
+description: Work out whether Inframan can run someone's application and what their inframan.yaml would look like, by asking them about it. Use when someone asks "will this work with my app", "what would my config look like", "can it run a worker/cron job", or describes their stack and wants to know if it fits. Answers by conversation — it does not read code.
 ---
 
 # Can Inframan run this?
 
-Answer it against **their actual repository**, and hand back a config they can
-commit. A prospect asking "will it work with my stack" is not asking for a
-feature list — they are asking you to look at their code and say yes or no.
+Answer it by **asking them about their application**, and hand back a config
+they could commit.
+
+**This skill does not read code.** Do not open files, list directories, or look
+for a repository — not in the working directory, not anywhere. Someone
+evaluating a platform is having a conversation, and answering by rummaging
+through their filesystem is both wrong and alarming. Everything you need, they
+can tell you in four questions.
 
 Say no when the answer is no. A migration that fails in week two costs far more
 than a deal that never started, and the fastest way to lose someone technical is
 to be caught overselling.
 
-## What to do
+## Ask these four
 
-**1. Read the repository before saying anything.** Find every deployable unit:
-`Dockerfile`, `docker-compose.yml`, `Procfile`, `package.json` scripts,
-`pyproject.toml`, `go.mod`, `pom.xml`, a `services/` or `apps/` directory. A
-monorepo with four services is four entries under `services:`, not four
-applications.
+1. **What are the pieces?** How many separate things run — a web app, an API, a
+   background worker, a scheduled job? Names and roughly what each does.
+2. **How does each one start?** A Dockerfile, or should the platform build it
+   from source? What command runs it, and what port does it listen on?
+3. **What does it need to talk to?** Databases, caches, queues, other services,
+   third-party APIs.
+4. **What is different between staging and production?** Replica counts, sizes,
+   feature flags.
 
-**2. Classify each unit into one of exactly three types.** This is the whole
-model, and everything else follows from it:
+That is enough to write the file. Ask follow-ups when an answer is vague — a
+missing port is the single most common reason a first deploy fails.
+
+## Then map each piece to one of exactly three types
+
+This is the whole model, and everything else follows from it:
 
 | type | what it is | needs |
 |---|---|---|
@@ -33,7 +45,9 @@ model, and everything else follows from it:
 `web` is the default when `type` is absent. A `web` service **must** declare a
 port and the validator rejects it otherwise.
 
-**3. Write the config.** Root shape, and only these keys exist:
+## Write the config
+
+Root shape, and only these keys exist:
 
 ```yaml
 version: "v1"                # must be exactly "v1"
@@ -79,10 +93,11 @@ pipeline_variables:          # TOP-LEVEL ONLY — never under environments
   INSTALL_CMD: npm ci
 ```
 
-**4. State what you could not determine.** Ports you inferred from a
-`Dockerfile` `EXPOSE`, secrets you saw referenced but cannot value, a database
-the compose file provides that Inframan will not. Guessing these and being wrong
-is what makes the first deploy fail.
+## Say what you had to assume
+
+Ports they were unsure of, resource sizes you picked, a database their compose
+file provides that Inframan will not run for them. Mark each one so they can
+correct it before the first push rather than after it fails.
 
 ## Two things that will bite them later
 
