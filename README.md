@@ -16,7 +16,7 @@ Works with any agent that reads `SKILL.md` — Claude Code, OpenCode, and others
 | skill | the question it answers |
 |---|---|
 | `inframan-fit` | Will Inframan run **my** app? Reads the repository and writes the `inframan.yaml` that would deploy it. |
-| `inframan-cost` | What will this cost, and where does the bill actually go? |
+| `inframan-cost` | What will this cost, and where does the bill actually go? Carries a dated price reference for the fixed infrastructure; machines are priced live. |
 
 Planned: `inframan-compare` (against Qovery, Render, raw GKE, serverless) and
 `inframan-setup` (the GCP cold start).
@@ -42,6 +42,11 @@ themselves in week two is more expensive than one who never signed.
 Nor do they quote prices from memory. GCP list prices move, and a stale number
 that gets checked costs more credibility than having no number at all —
 `inframan-cost` prices the customer's own topology, live.
+
+## Licence
+
+MIT — see `LICENSE`. Skills are meant to be copied into someone else's agent,
+and installing one *is* copying it, so a permissive licence is not decoration.
 
 ## Accuracy
 

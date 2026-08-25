@@ -16,8 +16,16 @@ gets checked is worse than no number.
 
 ## How to build the estimate
 
-**1. Price the machines, live.** Look up current prices for the customer's
-region — these are the machine types the platform actually provisions:
+**1. Price the fixed infrastructure from the reference.** `reference/pricing/gcp.md`
+carries the parts that do not move much and that customers forget: the GKE
+cluster management fee, NAT, the load balancer, disks, and the registry. It is
+dated and sourced — check the date before quoting it.
+
+It deliberately holds no machine prices. Those change most often and vary most
+by region, so look them up live.
+
+**2. Price the machines, live.** These are the machine types the platform
+actually provisions:
 
 | pool | prod | nonprod |
 |---|---|---|
@@ -25,16 +33,19 @@ region — these are the machine types the platform actually provisions:
 | monitoring (Prometheus, Loki, Tempo, Alertmanager) | 1–3 × `n2d-standard-2`, on-demand | 1–2 × `e2-standard-2`, **Spot** |
 | application (their code) | sized by the pod-CIDR budget, min 0 | min 0 |
 
-Plus, per instance: one `e2-medium` control-plane VM, the **GKE cluster
-management fee**, a regional load balancer, NAT egress, persistent disks, and
-the Artifact Registry.
+Plus, per instance: one `e2-medium` control-plane VM, and the fixed
+infrastructure listed in `reference/pricing/gcp.md`.
 
-**2. Multiply for the topology.** Prod clusters are **regional** — node pools
+Check the **GKE free tier** while you are there — one zonal cluster's
+management fee comes back as credit, nonprod clusters are zonal, and that is
+~$73/month that most estimates get wrong in one direction or the other.
+
+**3. Multiply for the topology.** Prod clusters are **regional** — node pools
 replicate across three zones, so a `min_node_count` of 2 is **six nodes**.
 Nonprod is zonal, so the number is the number. Getting this wrong is the single
 biggest error in a GKE estimate.
 
-**3. Take the floor seriously.** A pool's `min_node_count` is what the customer
+**4. Take the floor seriously.** A pool's `min_node_count` is what the customer
 pays for when nothing is running. `application-pool` is provisioned at 0, so an
 idle app costs nothing. `system-pool` and `monitoring-pool` are not, and that
 floor is the real baseline of an empty cluster.
@@ -93,3 +104,6 @@ volume workload is cheaper on Cloud Run than on any cluster with a floor. Say so
 - Prod is regional, so its floors are multiplied by three.
 - Nonprod is Spot, which means Google can reclaim those nodes. That is the right
   trade for nonprod and the wrong one for prod, which is why prod is not Spot.
+- **Disks keep billing while a cluster sleeps.** Compute stops; persistent
+  volumes do not. Say so when quoting the business-hours saving, or the first
+  bill will look like the number was inflated.
