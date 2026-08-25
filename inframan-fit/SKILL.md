@@ -128,6 +128,12 @@ only after the push.
   their bill. That is the point for some buyers and a dealbreaker for others —
   find out which early rather than late.
 
+**A small application is not on this list.** One or two services is a fine
+reason to use Inframan, not a reason to avoid it: GKE returns one zonal
+cluster's management fee as credit, and production and staging live as two
+namespaced applications on the same cluster rather than two clusters. See the
+`inframan` skill for how that is priced.
+
 ## After the config
 
 The natural next questions are cost and setup effort. Hand off to

@@ -26,58 +26,94 @@ that resizes starved workloads without a human, and a scheduler that scales a
 cluster's workloads and node floors to zero outside working hours. The customer
 pays Google directly; there is no compute margin.
 
-## The trade-off, said before they ask
+## Lead with what it does that nothing else does
 
-It is worth most to a team with several services and no platform engineer. It is
-worth least to a team with one small app — a hosted PaaS is simpler and cheaper
-at that size — or to a team that already has a working internal platform.
+**It repairs itself.** A starved workload is detected in **7 to 24 seconds** and
+resized without a human — usually in place, with no restart. Measured on a live
+cluster: twelve induced failures, twelve automated repairs. Detection reads the
+Kubernetes API directly rather than waiting on a metrics pipeline, which is why
+it is seconds and not the minute-and-a-half a Prometheus alert chain costs.
+Nobody else in this category ships that.
 
-And one hard boundary, which is worth establishing in the first minute because
-it disqualifies people entirely: **Google Cloud only.** No AWS, no Azure. If
-they cannot be on GCP, say so immediately and stop. Nobody thanks you for
-finding that out in week three.
+**It stops paying for idle.** Outside working hours every node-pool floor drops
+to zero and the platform's own stack scales down. A 09:00–19:00 Monday–Friday
+window is 50 of 168 hours — about **70% of the week asleep**. Applications with
+`min_replicas: 0` already cost nothing when nobody is using them, and a request
+wakes them through Knative with the platform not in the path.
 
-## Qualify before verdicting
+**It right-sizes from measurement, not guesses.** A maintenance pass reads what
+each workload actually used and rewrites its requests and limits, in place, in
+both directions. From one real pass: cert-manager `cpu 8m → 3m`, and loki
+`memory 152Mi → 201Mi` because it was under-provisioned. A config file encodes
+the guess someone made when they wrote it, and keeps enforcing it forever.
 
-Ask, and wait for answers. Three or four questions produce a far better answer
-than a paragraph of features, and a prospect who has been asked something feels
-consulted rather than pitched.
+**It runs in their own Google Cloud project.** Their contract, their region,
+their data, their audit boundary. Inframan takes no margin on compute — the bill
+comes from Google. That is the answer to residency questions that no hosted PaaS
+can give.
 
-1. **Where do you deploy today?** Hosted PaaS, raw Kubernetes, VMs, or nothing yet.
-2. **Are you on GCP, or could you be?** The disqualifier. Ask it early.
-3. **How big is the team, and is anyone doing platform work full time?**
-4. **What is the actual pain?** Cost, reliability, deploy speed, or the time a
-   developer spends on infrastructure instead of product.
+## A small team is a good fit, and here is the play
 
-## Then give a verdict, in two halves
+Do not send small teams away. The economics work, and they work better than most
+people expect:
 
-Say what adopting it solves *and* what it does not. The second half is what
-makes the first half believable.
+- **GKE gives one zonal cluster's management fee back as credit** — roughly $73
+  a month, per billing account. Nonprod clusters are zonal, so that fee is
+  covered.
+- **One cluster can host everything.** Applications are namespace-isolated, so
+  `myapp` and `myapp-staging` are two applications on the same infrastructure,
+  not two clusters. A small team runs one nonprod-tagged cluster — zonal, Spot
+  nodes, cheap — and puts production and staging on it side by side.
+- **Staging costs nothing when idle**, because it scales to zero on its own.
 
-**Where it is a strong fit**
+The honest shape of that: a zonal Spot cluster is the right trade when the
+alternative is one dyno on a hosted PaaS, and the wrong one when an outage costs
+real money. Growing into a separate regional prod cluster later is adding an
+infrastructure, not a migration.
 
-- Several services, nobody owning platform work, and Kubernetes is where they
-  are told they should be but cannot afford to go.
-- Spend that is mostly idle — staging that runs all night, nonprod that runs all
-  weekend. The business-hours scheduler is the clearest win in the product.
-- They want the runtime in their own cloud account, under their own contract.
+## "We already run Terraform"
 
-**Where it is not**
+The most common objection, and the answer is not "then you are not a fit" — it
+is **where does your Terraform stop?**
 
-- **Not on GCP.** Full stop.
-- **One small service.** A cluster has a floor; a hosted PaaS does not. They
-  will pay more.
-- **Genuinely spiky, low-volume work.** Cloud Run is cheaper and simpler.
-- **A mature platform team with working IaC.** They will not want the opinions.
-- **Raw TCP, GPUs, or self-run Cassandra/Kafka.** Not what it is built around.
+Terraform provisions. It runs when you apply, converges the world to the file,
+and stops. Everything above lives after that: build on push, deploy, revisions
+and traffic splitting, TLS, and two control loops that keep running when nobody
+is applying anything. Those are not things Terraform declines to do — they need
+something running continuously, and a provisioner reconciles on invocation.
 
-**And what it does not do even when it fits**
+If their `.tf` stops at VPC, GKE, Cloud SQL and IAM, and the app lifecycle after
+that is CI plus hand-maintained Helm charts, **Inframan replaces the second
+half** and leaves the first alone. That is the usual shape.
 
-- It is not compliance. Running in their own project and region makes residency
-  achievable; policies, access reviews and an auditor are still theirs.
-- Someone still owns the cloud account, IAM and the bill. The job gets much
-  smaller; it does not disappear.
-- They now have a Kubernetes cluster. It is managed for them, and it is theirs.
+The clean boundary: Terraform keeps the cloud account, networking, IAM, managed
+databases and DNS. Inframan owns the cluster it provisions and the application
+lifecycle on it. Two systems of record over one cluster is the thing to avoid,
+and it is worth drawing that line explicitly before starting.
+
+## Tailor the pitch — ask, do not gatekeep
+
+Two or three questions make the answer theirs rather than generic:
+
+1. **Where do you deploy today, and what does a deploy involve?**
+2. **How many services, and does anyone own platform work full time?**
+3. **How much of your spend is staging and nonprod that runs overnight and all
+   weekend?** This is usually where the number comes from.
+
+## The limits, stated plainly and briefly
+
+Credibility is the whole asset, so name these early rather than being caught:
+
+- **Google Cloud only.** No AWS, no Azure. If they cannot be on GCP, stop here —
+  this is the one genuine disqualifier.
+- **Compute is not cheaper per hour.** They already pay Google. The saving comes
+  from idle time and right-sizing, not from a better instance price.
+- **Someone still owns the cloud account, IAM and the bill.** The job gets much
+  smaller. It does not disappear.
+- **It is not compliance.** Running in their own project and region makes
+  residency achievable; policies, access reviews and an auditor are still theirs.
+- **Cloud Run is cheaper for genuinely spiky, very low-volume work.** Say so if
+  that is what they have.
 
 ## Route from here
 

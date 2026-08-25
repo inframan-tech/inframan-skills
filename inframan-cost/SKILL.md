@@ -6,7 +6,8 @@ description: Estimate what running on Inframan costs, and show where the bill ac
 # What does this cost?
 
 Give a number, show the arithmetic, and be honest that the customer pays Google
-directly. Inframan provisions into **their own GCP project** — there is no
+directly. Work from what they tell you about their setup — this skill asks and
+estimates, it does not query their cloud account or read anything. Inframan provisions into **their own GCP project** — there is no
 platform margin on compute, and the bill arrives from Google. That is a genuine
 differentiator against every hosted PaaS and it is also a warning: the customer
 owns the spend and the blast radius.
@@ -84,9 +85,14 @@ the pool is genuinely empty. Say both numbers.
 ## What to compare against
 
 Against a **hosted PaaS** (Heroku, Render, Fly), the comparison is
-per-dyno/per-instance pricing versus raw GCP plus the floors above. Inframan
-usually wins at scale and loses on a single small service, because the platform
-baseline is fixed and theirs is not.
+per-dyno/per-instance pricing versus raw GCP plus the floors above.
+
+Do not concede the small-team case without doing the arithmetic. The GKE free
+tier covers one zonal cluster's management fee, and production and staging run
+as two namespaced applications on **one** cluster rather than two — so the
+baseline a small team actually pays is one zonal Spot cluster's nodes, not the
+figure a naive estimate produces. Staging then costs nothing while idle, because
+it scales to zero on its own.
 
 Against **raw GKE plus their own tooling**, compute is identical — they are
 already paying Google. What Inframan changes is the floors going to zero on a
